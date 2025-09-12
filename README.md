@@ -20,11 +20,13 @@ Type of Feedback:
 
 This video demonstrates the usage of artist:
 
-[artist demo video.mp4](artist%20demo%20video.mp4)
+[![ARTIST Demo Video](https://img.youtube.com/vi/fOs2EcWd7fU/maxresdefault.jpg)](https://www.youtube.com/watch?v=fOs2EcWd7fU)
+
 
 # Contributors (alphabetical order)
 
-- Anonymized for review
+- Christina Niklaus
+- Thomas Huber
 
 # Installation
 
