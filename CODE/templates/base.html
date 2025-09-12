@@ -1,0 +1,557 @@
+<!-- base.html -->
+{% load static %}
+<html lang="en" class="h-100">
+<head>
+    <meta charset="utf-8">
+    <title>ARTIST - argumentative writing support</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.6.3/css/all.css"
+          integrity="sha384-UHRtZLI+pbxtHCWp1t77Bi1L4ZtiqrqD80Kn4Z8NTSRyMA2Fd33n5dQ8lWUE00s/" crossorigin="anonymous">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@2.8.0"></script>
+    <!-- Include jQuery validation library for Chatbot -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.3/jquery.validate.min.js"></script>
+    <!--<script type="text/javascript" src="https://visjs.org/dist/vis.js"></script>-->
+    <!--<link href="https://visjs.org/dist/vis-network.min.css" rel="stylesheet" type="text/css"/>-->
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis-network.min.css" rel="stylesheet"
+          type="text/css"/>
+
+    <!-- cytoscape.js and dagre layout -->
+    <script src="https://unpkg.com/dagre@0.8.5/dist/dagre.min.js"></script>
+    <script src="https://unpkg.com/graphlib@2.1.8/dist/graphlib.min.js"></script>
+    <script src="https://unpkg.com/cytoscape@3.25.0/dist/cytoscape.min.js"></script>
+    <script src="https://unpkg.com/cytoscape-dagre@2.5.0/cytoscape-dagre.js"></script>
+
+    <!-- cytoscape context menu -->
+    <script src="https://cdn.jsdelivr.net/npm/cytoscape-context-menus@4.2.1/cytoscape-context-menus.min.js"></script>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/cytoscape-context-menus@4.2.1/cytoscape-context-menus.min.css">
+
+    <!-- plotly -->
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+
+    <link rel="stylesheet" type="text/css" href="{% static 'styles/main.css' %}">
+
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'favicon.png' %}"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script type="text/javascript">
+        {# include this before all the other .js files!! #}
+        window.ajaxUrls = {
+            analyzePOST: "{% url 'artist:analyze' %}",
+            discourse: "{% url 'artist:discourse' %}",
+            rstHighlight: "{% url 'artist:highlight_rst' %}",
+            americanoScores: "{% url 'artist:americano_scores' %}"
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                for (const cookie of document.cookie.split(';')) {
+                    const trimmed = cookie.trim();
+                    if (trimmed.startsWith(name + '=')) {
+                        cookieValue = decodeURIComponent(trimmed.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        const csrftoken = getCookie('csrftoken');
+
+        $.ajaxSetup({
+            beforeSend: function (xhr, settings) {
+                console.log('ajax setup beforeSend', settings);
+                // Only send the token to relative URLs i.e., same-origin.
+                if (!/^http:.*/.test(settings.url) && !/^https:.*/.test(settings.url)) {
+                    xhr.setRequestHeader("X-CSRFToken", csrftoken);
+                }
+            }
+        });
+    </script>
+</head>
+
+<body class="d-flex flex-column h-100" onresize="onBodyResize()">
+<form style="display:none;">{% csrf_token %}</form>
+
+<!-- NAVIGATION-BAR -->
+<nav class="navbar navbar-expand bg-white navbar-dark sticky-top py-0">
+    <a class="navbar-brand" href="{% url 'artist:index' %}">
+        <img src="{% static 'artist8.png' %}" alt="Logo" style="height:150px;">
+    </a>
+
+    <ul class="navbar-nav mr-auto">
+        <li class="nav-item">
+            <a class="nav-link text-success" href="{% url 'artist:index' %}"><i class="fas fa-2x fa-home mr-2"></i>Home</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active text-success" href="{% url 'artist:demo' %}"><i
+                    class="fas fa-2x fa-file-alt mr-2"></i>Demo</a>
+        </li>
+        <!--<li class="nav-item">
+        <a class="nav-link" href="#" onclick="notAvailableAlert()"><i class="fas fa-2x fa-graduation-cap mr-2"></i>Progress</a>
+        </li>-->
+    </ul>
+
+    <!-- LOGOS -->
+    <!-- anonymized for review -->
+</nav>
+
+<main role="main">
+    <div id="maincontent" class="container-fluid mt-2 mb-2">
+        {% block content %}{% endblock %}
+    </div>
+</main>
+
+<!-- footer -->
+<footer class="footer mt-auto">
+    <div class="container-fluid">
+        <div id="argprogressclasses" class="row text-center" style="margin-left: inherit; margin-right: inherit;">
+            <!--     <div class="col border bg-light text-black-50">Beginner</div> -Anfänger--->
+            <!--     <div class="col border bg-light text-black-50">Advanced</div> -Fortgeschritten--->
+            <!--     <div class="col border bg-light text-black-50">Competent</div> -Kompetent--->
+            <!--     <div class="col border bg-light text-black-50">Experienced</div> -Erfahren--->
+            <!--     <div class="col border bg-light text-black-50">Expert</div> -Experte--->
+        </div>
+    </div>
+    <div class="container-fluid">
+        <div class="progress" style="height:35px">
+            <div id="argprogress" class="progress-bar bg-success" style="width:100%">
+            </div>
+        </div>
+    </div>
+    <div class="container-fluid text-center text-black-50 p-2">
+        <!-- anonymized for review -->
+    </div>
+</footer>
+
+
+<!-- MODALS -->
+<div id="editor-explanation-modal" class="modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title" id="explanation">Explanation Editor</h4> <!---Erklärungs Editor--->
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <!-- Modal body -->
+            <div class="modal-body" id="u-explanation">
+                The <b class='majorClaimcolor'>Major Claims</b> are found and displayed in orange. The <b
+                    class='claimcolor'>Claims</b> (statements) found are displayed in blue and may support major claims.
+                <b class='premisecolor'>Premises</b> (e.g. examples, facts or explanations) that support the claims are
+                marked in yellow. Click on the major claims marked in orange or claims marked in blue to see the
+                structure of your argument in the dashboard on the right.
+                <br><br>
+                <i>Once clicking this button, the text is analyzed by machine learning algorithms to pinpoint
+                    argumentation and present it as feedback. As such, the "Analyze Argumentation" button may lead to
+                    longer waiting times given the complex algorithms running in the background.</i>
+            </div>
+
+            <!-- Modal footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" data-dismiss="modal" id="explanation-close">Close</button>
+                <!---Schliessen--->
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="discourse-explanation-modal" class="modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title" id="discourse-explanation">Discourse Analysis</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <!-- Modal body -->
+            <div class="modal-body" id="discourse-explanation-body">
+                Once clicking on "Analyze Discourse", your text is sent to a discourse parsing module. The results are
+                presented as feedback on the screen under <strong>Text Discourse Structure</strong>.
+                <br><br>
+                Bellow this editor, you will find all discourse related feedback. On the left side under <strong>Discourse
+                Structure Feedback</strong> you will find what component of discourse each one of <i>your</i> represent.
+                On the right side under <strong>Discourse Labels Explanation</strong> you will find additional
+                explanations on what each discourse label represents in your text.
+                <br><br>
+                <i>Once the discourse feedback is produced, please visit the left side of the discourse feedback area to
+                    see the labels in your text and then see the explanations on the right side. This may help you
+                    understand the discourse structure of your text and emphasize on sentences that could be omitted or
+                    improved as part of discourse.</i>
+            </div>
+
+            <!-- Modal footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" data-dismiss="modal" id="discourse-explanation-close">
+                    Close
+                </button> <!---Schliessen--->
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="discourse-feedback-explanation-modal" class="modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title" id="discourse-feedback-explanation">Discourse Structure Feedback</h4>
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <!-- Modal body -->
+            <div class="modal-body" id="discourse-feedback-explanation-body">
+                The goal of discourse parsing is to analyze and understand the structure and organization of a text in
+                order to uncover the relationships and connections between sentences, clauses, or utterances. Discourse
+                parsing aims to go beyond sentence-level analysis and focuses on capturing the higher-level discourse
+                structure, including discourse relations, coherence, and overall meaning.
+                <br><br>
+                Discourse parsing involves identifying and classifying various discourse-level phenomena, such as
+                discourse markers (e.g., "however," "therefore"), rhetorical relations (e.g., cause-effect, contrast),
+                discourse entities (e.g., referring expressions), and discourse structure (e.g., hierarchical
+                organization of arguments and sub-arguments).
+                <br><br>
+                The main objectives of discourse parsing include:
+                <br><br>
+                <ol type="I">
+                    <li>Discourse segmentation: Identifying the boundaries of discourse units (e.g., paragraphs,
+                        sections, turns) to establish the basic units of analysis.
+                    </li>
+                    <li>Coherence and cohesion analysis: Identifying and modeling the relationships between different
+                        discourse units to understand how they connect and contribute to the overall meaning and
+                        coherence of the discourse.
+                    </li>
+                    <li>Rhetorical structure analysis: Identifying and classifying rhetorical relations between
+                        discourse units to capture the logical, semantic, or pragmatic connections between them.
+                    </li>
+                </ol>
+                <br>
+                Accordingly, discourse parsing provides valuable feedback for argumentation: Discourse parsing
+                identifies and categorizes rhetorical relations between discourse units, supporting the improvement of
+                argumentation, provision of suitable evidence, and the development of a more persuasive and cohesive
+                writing style.
+                <br><br>
+                Thus, by offering insights into the organization, coherence, and clarity of the written text, discourse
+                parsing assists in producing well-structured, coherent, and effective texts.
+            </div>
+
+            <!-- Modal footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" data-dismiss="modal"
+                        id="discourse-feedback-explanation-close">Close
+                </button> <!---Schliessen--->
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="algorithm-detail-modal" class="modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title" id="algorithm-details">Algorithm details</h4> <!---Details zum Algorithmus--->
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <!-- Modal body -->
+            <div class="modal-body" id="u-algorithm-details">
+                <!---Unser Algorithmus nutzt aktuelle Methoden des Natural Language Processing (NLP) und Machine Learning (ML), um die Überzeugungsfähigkeit deines Textes zu analysieren. Es werden Claims, Prämissen und deren Zusammenhänge mit einem trainierten Modell analysiert.--->
+                Our algorithm uses the latest Natural Language Processing (NLP) and Machine Learning (ML) methods to
+                analyze the persuasiveness of your text. Claims, premises and their connections are analyzed with a
+                trained model.
+                <br><br>
+                Process:
+                <br><br>
+                Artist receives the text input and passes it our system's backend. There, NLP is used to process the
+                text into words and sentences, allowing us to extract a set of features. Those represent the content and
+                context of sentences and selected words. The features are then fed into a 'Random Forest' Classifier,
+                which predicts the label of each sentence in the text ['None', 'Premise', 'Claim', 'Major Claim']. The
+                classifier is able to do so after being pre-trained on a large corpus of annotated texts (different for
+                English and German). The predicted labels are finally processed by the server. This allows artist to
+                produce the final feedback presented in the dashboard and the graphs that visualize the argumentation
+                structure.
+
+            </div>
+
+            <!-- Modal footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" data-dismiss="modal" id="algorithm-details-close">Close
+                </button> <!---Schliessen--->
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="claim-premise-modal" class="modal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h4 class="modal-title" id="explanation-claims-premises">Explanation of Claims and Premises</h4>
+                <!---Erklärung Claims und Prämissen--->
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <!-- Modal body -->
+            <div class="modal-body" id="u-explanation-claims-premises">
+                <!---Ein <b>Argument</b> (<i>lateinisch argumentum ‚Darlegung; Gehalt, Beweismittel, Beweisgrund‘ von lateinisch arguere ‚deutlich zu erkennen geben, behaupten, beweisen, zeigen‘</i>) wird typischerweise dazu verwendet, etwas zu begründen oder jemanden zu überzeugen. In Sprachwissenschaft und Philosophieversteht man unter einem Argument eine Abfolge von Aussagen (<b>Claims</b>), die aus einer Konklusion und möglicherweise mehreren <b>Prämissen</b> besteht, wobei die Konklusion diejenige Aussage ist, die durch die Prämissen begründet (man sagt auch: gestützt) werden soll. Umgangssprachlich werden unter einem Argument dagegen oft allein die Prämissen verstanden, die zur Begründung der Konklusion (des Claims) dienen.--->
+                An <b>argument</b> (<i>Latin argumentum, exposition, content, evidence, proof' from Latin arguere 'to
+                indicate, assert, prove, show'</i>) is typically used to say something, to justify or convince someone.
+                In linguistics and philosophy, an argument is understood to be a sequence of statements (<b>claims</b>)
+                consisting of a conclusion and possibly several <b>premises</b>, where the conclusion is the statement
+                that is supported by the Premises should be justified (one also says: supported). Colloquially, on the
+                other hand, an argument is often understood solely as the premises that serve to justify the conclusion
+                (the claim).
+                <br/>
+                <br/>
+                <!---Als <b>Prämisse</b> (<i>lat. praemissa „das Vorausgeschickte“</i>) oder Vordersatz bezeichnet man in der Logik eine Voraussetzung oder Annahme. Sie ist eine Aussage, aus der eine logische Schlussfolgerung gezogen wird.
+                Beispiel:--->
+                A <b>premise</b> (<i>lat. praemissa 'that which has been sent ahead'</i>) or antecedent is a
+                prerequisite or assumption in logic. It is a statement from which a logical conclusion is drawn.
+                Example:
+                <br/>
+                <!---Aus <i>„Alle Menschen sind sterblich“</i> und <i>„Alle Griechen sind Menschen“</i> folgt <i>„Alle Griechen sind sterblich“</i>. Die beiden erstgenannten Aussagen sind dabei die Prämissen, die letztgenannte Aussage ist die Konklusion (Claim).--->
+                From <i>'All men are mortal'</i> and <i>'All Greeks are men'</i> follows <i>'All Greeks are mortal'</i>.
+                The first two statements are the premises, the last statement is the conclusion (claim).
+            </div>
+
+            <!-- Modal footer -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" data-dismiss="modal" id="explanation-c-p-close">Close
+                </button> <!---Schliessen--->
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- TEMPLATES -->
+
+<!-- Score bar chart -->
+<div id='scoreBarChartTemplate' style="display: none;">
+    <div class="d-flex justify-content-between">
+        <div name='description'>Test</div>
+        <div>
+            <a name='details' href="#" data-toggle="modal" data-target="#" class="text-success">Details</a>
+        </div>
+    </div>
+    <div class="progress">
+        <div name='bar' class="progress-bar" style="width: 0%"></div>
+    </div>
+
+    <div name='modal' class="modal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <h4 name='modal-title' class="modal-title">Details</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+
+                <!-- Modal body -->
+                <div name='modal-body' class="modal-body">
+                    Modal body..
+                </div>
+
+                <!-- Modal footer -->
+                <div name='modal-footer' class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- add all necessary variables -->
+<script type="text/javascript">
+    var editorUpdating = false;
+    var editorDiscourseUpdating = false;
+    var chatGPTResponseUpdating = false;
+    var llamaResponseUpdating = false;
+    var analysisResult = null;
+    var chatGPT_response = null;
+    var llama_response = null;
+    var language = 'English'; //Default value in line with default selection values in radio button
+    var classifier_selection = 'svc_en';
+    var artist_URL = '{{ artist_url }}';
+    let llama3FeedbackUrl = '{% url 'artist:llama_feedback' %}';
+    let expertMode = false;
+    let unhighlightedTextRST = null;
+    let unhighlightedTextArgumentation = null;
+    let highlightedTextArgumentation = null;
+    let isHighlightedAnalyze = false;
+    // var pieCharts = {
+    //  'argumentative': { 'element': 'argStructureChart' }
+    // };
+
+    var barCharts = {
+        'helpful': {'element': 'helpfulChart'},
+        // 'structure': { 'element': 'structureChart' },
+        'discourse': {'element': 'discourseChart'},
+        'unsupported': {'element': 'unsupportedChart'},
+        // 'argumentative': {'element': 'argumentativeChart'}
+    }
+
+    var structureGraph = null
+    var detailGraph = null;
+    var selectedClaim = null;
+    var justSelectedClaim = false;
+
+    // Chatbot API connection
+    function json(url) {
+        return fetch(url).then(res => res.json());
+    }
+</script>
+
+<!-- add all js modules -->
+<script src="{% static 'js/analysis.js' %}"></script>
+<script src="{% static 'js/feedback.js' %}"></script>
+<script src="{% static 'js/graph.js' %}"></script>
+<script src="{% static 'js/main.js' %}"></script>
+<script src="{% static 'js/navigation.js' %}"></script>
+<script src="{% static 'js/user_interaction.js' %}"></script>
+
+<!-- TODO cleanup rest -->
+<script type="text/javascript">
+    detailedGraphUpdate();
+    structureGraphUpdate();
+    //arguProgressUpdate();
+    updateWordCount();
+
+
+    // ----- Changing the classifier selection ------
+    function change_classifier(that) {
+        classifier_selection = that.value;
+    }
+
+
+    // Language controlling and text selection script (language is otherwise only needed in the analyze() function)
+    var page_text_dict = {
+        'text-input': {
+            'English': 'Text Input',
+            'Deutsch': 'Texteingabe'
+        },
+        'u-text-input': {
+            'English': "When you've written a few sentences, you can use the <i>Analyze</i> button to get feedback on the argumentation structure of your text.<br/> Click <b class='claimcolor'>Claims</b> or <b class='majorClaimcolor'>Major Claims</b> to view them in detailed view.",
+            'Deutsch': "Wenn Sie ein paar Sätze geschrieben haben, können Sie den <i>Analysieren</i>-Button nutzen, um ein Feedback auf die Argumentationsstruktur Ihres Textes zu bekommen. Klicken Sie auf <b class='claimcolor'>Behauptungen</b>, um sie in der detaillierten Ansicht anzuzeigen."
+        },
+        'words-text': {
+            'English': "# Words:",
+            'Deutsch': "# Wörter:"
+        },
+        'analyze-button': {
+            'English': "Analyze",
+            'Deutsch': "Analysieren"
+        },
+        'Text-selection-1': {
+            'English': "<option value='Text1'>Example 1</option><option value='Text2'>Example 2</option><option value='Text3'>Example 3</option>",
+            'Deutsch': "<option value='Text1'>Bsp. 1</option><option value='Text2'>Bsp. 1 - L.</option><option value='Text3'>Bsp. 2</option><option value='Text4'>Bsp. 2 - L.</option><option value='Text5'>Bsp. 3</option><option value='Text6'>Bsp. 3 - L.</option><option value='Text7'>Bsp. 4</option>",
+        },
+        'Text-selection': {            // !!! bellow is currently not used !!!
+            'English': {
+                0: "Example 1",
+                1: "Example 2",
+                2: "Example 3"
+            },
+            'Deutsch': {
+                0: "Beispiel 1",
+                1: "Beispiel 2",
+                2: "Beispiel 3",
+                3: "Beispiel 4",
+                4: "Beispiel 5",
+            }
+        },
+        'explain-analyze': {
+            'English': "Explanation",
+            'Deutsch': "Erklärung"
+        },
+        'explanation': {
+            'English': "Explanation Editor",
+            'Deutsch': "Erkärungs Editor"
+        },
+        'u-explanation': {
+            'English': "The <b class='majorClaimcolor'>Major Claims</b> are found and displayed in orange. The <b class='claimcolor'>Claims</b> (statements) found are displayed in blue and may support major claims. <b class='premisecolor'>Premises</b> (e.g. examples, facts or explanations) that support the claims are marked in yellow. Click on the major claims marked in orange or claims marked in blue to see the structure of your argument in the dashboard on the right.",
+            'Deutsch': "In blau werden die gefundenen <b class='claimcolor'>Behauptungen</b> (Aussagen) angezeigt. In gelb werden <b class='premisecolor'>Prämissen</b> (z.B. Beispiele oder Fakten) markiert, die die Behauptungen unterstützen. Klicken Sie auf die blau markierten Behauptungen, um die Struktur Ihrer Argumentation in dem Dashboard rechts anzuzeigen."
+        },
+        'arg-dashboard': {
+            'English': "Your Personal Argumentation Dashboard",
+            'Deutsch': "Ihr persönliches Argumentations-Dashboard"
+        },
+        'u-arg-dashboard': {
+            'English': "Our algorithm found the following feedback (to learn how, click <a href='#algorithm-detail-modal' data-toggle='modal' data-target='#algorithm-detail-modal' class='text-success'>here</a>)",
+            'Deutsch': "Unser Algorithmus hat folgendes Feedback gefunden (um zu erfahren wie, klicken Sie <a href='#algorithm-detail-modal' data-toggle='modal' data-target='#algorithm-detail-modal' class='text-success'>hier</a>)"
+        },
+        'algorithm-details': {
+            'English': "Algorithm Details",
+            'Deutsch': "Details zum Algorithmus"
+        },
+        'u-algorithm-details': {
+            'English': "Our algorithm uses the latest Natural Language Processing (NLP) and Machine Learning (ML) methods to analyze the persuasiveness of your text. Claims, premises and their connections are analyzed with a trained model. <br><br> Process: <br><br> Artist receives the text input and passes it our system's backend. There, NLP is used to process the text into words and sentences, allowing us to extract a set of features. Those represent the content and context of sentences and selected words. The features are then fed into a 'Random Forest' Classifier, which predicts the label of each sentence in the text ['None', 'Premise', 'Claim', 'Major Claim']. The classifier is able to do so after being pre-trained on a large corpus of annotated texts (different for English and German). The predicted labels are finally processed by the server. This allows artist to produce the final feedback presented in the dashboard and the graphs that visualize the argumentation structure.",
+            'Deutsch': "Unser Algorithmus nutzt aktuelle Methoden des Natural Language Processing (NLP) und Machine Learning (ML), um die Überzeugungsfähigkeit deines Textes zu analysieren. Es werden Behauptungen, Prämissen und deren Zusammenhänge mit einem trainierten Modell analysiert. <br><br> Prozess: <br><br> Artist erhält die Texteingabe und leitet sie an das Backend unseres Systems weiter. Dort wird der Text mithilfe von NLP in Wörter und Sätze zerlegt, so dass wir eine Reihe von Merkmalen extrahieren können. Diese repräsentieren den Inhalt und den Kontext von Sätzen und ausgewählten Wörtern. Die Merkmale werden dann in einen 'Random Forest'-Klassifikator eingespeist, der das Label jedes Satzes im Text vorhersagt ['Keine', 'Prämisse', 'Behauptung']. Der Klassifikator ist dazu in der Lage, nachdem er auf einem großen Korpus annotierter Texte (unterschiedlich für Englisch und Deutsch) vortrainiert wurde. Die vorhergesagten Labels werden schließlich vom Server verarbeitet. Dies ermöglicht es dem Artist, das endgültige Feedback zu erstellen, das im Dashboard und in den Diagrammen zur Visualisierung der Argumentationsstruktur dargestellt wird."
+        },
+        'argumentation-overview': {
+            'English': "<em>Here is the overview of your argumentation structure: </em>",
+            'Deutsch': "<em>Hier ist die Übersicht über Ihre Argumentationsstruktur:  </em>"
+        },
+        'u-argumentation-overview': {
+            'English': "Click on <b class='claimcolor'>Claims</b> or <b class='majorClaimcolor'>Major Claims</b> to see a detailed overview.",
+            'Deutsch': "Klicken Sie auf <b class='claimcolor'>Behauptungen</b>, um sie in der detaillierten Ansicht anzuzeigen."
+        },
+        'argumentation-feedback': {
+            'English': "<em>Here is the feedback of your argumentation structure: </em>",
+            'Deutsch': "<em>Hier ist das Feedback zu Ihrer Argumentationsstruktur: </em>"
+        },
+        'grade-feedback': {
+            'English': "<em>Type in some text and click 'Analyze' to see feedback on your argumentation structure.</em>",
+            'Deutsch': "<em>Geben Sie einen Text ein und klicken Sie auf 'Analysieren', um ein Feedback zu Ihrer Argumentationsstruktur zu erhalten.</em>"
+        },
+        'detailed-feedback': {
+            'English': "Here you can find detailed feedback on the structure of your claims. (<a href='#claim-premise-modal' data-toggle='modal' data-target='#claim-premise-modal' class='text-success'>What are claims and premises?</a>)",
+            'Deutsch': "Hier finden Sie detailliertes Feedback zur Struktur Ihrer Behauptungen. (<a href='#claim-premise-modal' data-toggle='modal' data-target='#claim-premise-modal' class='text-success'>Was sind Behauptungen und Prämissen?</a>)"
+        },
+        'explanation-claims-premises': {
+            'English': "Explanation of Claims and Premises",
+            'Deutsch': "Erklärung der Behauptungen und Prämissen"
+        },
+        'u-explanation-claims-premises': {
+            'English': "An <b>argument</b> (<i>Latin argumentum, exposition, content, evidence, proof' from Latin arguere 'to indicate, assert, prove, show'</i>) is typically used to say something, to justify or convince someone. In linguistics and philosophy, an argument is understood to be a sequence of statements (<b>claims</b>) consisting of a conclusion and possibly several <b>premises</b>, where the conclusion is the statement that is supported by the Premises should be justified (one also says: supported). Colloquially, on the other hand, an argument is often understood solely as the premises that serve to justify the conclusion (the claim).<br/><br/> A <b>premise</b> (<i>lat. praemissa 'that which has been sent ahead'</i>) or antecedent is a prerequisite or assumption in logic. It is a statement from which a logical conclusion is drawn.<br/> From <i>'All men are mortal'</i> and <i>'All Greeks are men'</i> follows <i>'All Greeks are mortal'</i>. The first two statements are the premises, the last statement is the conclusion (claim).",
+            'Deutsch': "Ein <b>Argument</b> (<i>lateinisch argumentum‚ Darlegung; Gehalt, Beweismittel, Beweisgrund‘ von lateinisch arguere ‚deutlich zu erkennen geben, behaupten, beweisen, zeigen‘</i>) wird typischerweise dazu verwendet, etwas zu begründen oder jemanden zu überzeugen. In Sprachwissenschaft und Philosophie versteht man unter einem Argument eine Abfolge von Aussagen, die aus einer <b>Behauptung oder Konklusion</b> und möglicherweise mehreren <b>Prämissen</b> besteht, wobei die Konklusion diejenige Aussage ist, die durch die Prämissen begründet (man sagt auch: gestützt) werden soll. Umgangssprachlich werden unter einem Argument dagegen oft allein die Prämissen verstanden, die zur Begründung der Konklusion dienen. Als <b>Prämisse</b> (<i>lat. praemissa „das Vorausgeschickte“</i>) bezeichnet man in der Logik eine Voraussetzung oder Annahme. Sie ist eine Aussage, aus der eine logische Schlussfolgerung gezogen wird. Aus <i>„Alle Menschen sind sterblich“</i> und <i>„Alle Griechen sind Menschen“</i> folgt „Alle Griechen sind sterblich“. Die beiden erstgenannten Aussagen sind dabei die Prämissen, die letztgenannte Aussage ist die Konklusion."
+        },
+        'close-buttons': {
+            'English': "Close",
+            'Deutsch': "Schliessen"
+        }
+    }
+
+    var sample_text_dict = {
+        'English': [
+            "Should students be taught to compete or to cooperate? It is always said that competition can effectively promote the development of economy. In order to survive in the competition, companies continue to improve their products and service, and as a result, the whole society prospers. However, when we discuss the issue of competition or cooperation, what we are concerned about is not the whole society, but the development of an individual's whole life. From this point of view, I firmly believe that we should attach more importance to cooperation during primary education. First of all, through cooperation, children can learn about interpersonal skills which are significant in the future life of all students. What we acquired from team work is not only how to achieve the same goal with others but more importantly, how to get along with others. During the process of cooperation, children can learn about how to listen to opinions of others, how to communicate with others, how to think comprehensively, and even how to compromise with other team members when conflicts occurred. All of these skills help them to get on well with other people and will benefit them for the whole life.",
+            "Studying abroad is one very common thing that students do, and they have different reasons for that. I believe that studying abroad has many advantages. Students gain a lot out of the experience personally, academically, and culturally. First of all, students who study outside their countries can get a lot of experience living in a foreign country. Living in a new country requires a great amount of flexibility and adaptability in one's character. For example, students might face many challenges in the host country. Therefore, they should be able to deal with the obstacles that they may encounter. Overcoming problems teaches the students how to be more mature and self-independence. One other important factor is the new academic experience that the students can obtain at the institution where they are pursuing their studies.",
+            "Living in the 21st century, people are firmly convinced that technology is the main driving force behind productivity. Thus, every country has been promoting technological advances in the recent years, regardless of any potential problems it may bring about. Some people are worried modern technology is probably a hurdle to the preservation of traditional techniques and lifestyles. However, I believe their concern is groundless. Instead, technology plays a key role in promoting traditional techniques and lifestyles. In terms of time and space, technology makes it more efficient and effective to promote the traditional skills and ways of life. In the past, only when people went to the local place could they experience the specific traditional lifestyles. This means individuals who were engaged in work and therefore could not spare time to travel or restricted by traffic conditions had to miss the chance to appreciate the traditional skills. However, with the access to the Internet, one of the greatest innovations in modern society, humankind can acquire the traditional techniques displayed online anytime, anywhere."
+        ]
+    }
+</script>
+{% block script %}{% endblock %}
+</body>
+</html>
+
+
+
