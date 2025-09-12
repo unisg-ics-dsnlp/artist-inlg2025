@@ -1,0 +1,31 @@
+{% extends "artist/index.html" %}
+
+{% block editor_content %}
+    {{ content }}
+{% endblock %}
+
+{% block samples %}{% endblock %}
+
+{% block instructions_tabs_init %}
+    Enter your text in the field on the left side and then start an analyzis by clicking on one of the Analyze buttons
+    bellow.
+{% endblock %}
+
+{% block script %}
+    <script type="text/javascript">
+        <!-- keep user-written text in a localStorage variable and autofill -->
+        $(function () {
+            var storedTextValue = localStorage.getItem('storedEditorText');
+
+            if (storedTextValue) { // if there is any value then the text input to it.
+                document.getElementById("editor").innerHTML = storedTextValue;
+            }
+
+            $('#editor').keyup(function (e) {
+                var val = this.innerHTML;
+                localStorage.setItem('storedEditorText', val); // set the value
+            });
+
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load markdownify %}
+{% block content %}
+    <div class="row full-height-row">
+
+        <!-- EDITOR -->
+        <div class="col-xl-4">
+            <div class="rounded border">
+                <div id='text-input-dashboard' class="text-center m-3">
+                    <h1 id="text-input">Text Input</h1> <!---Texteingabe--->
+                    <div class="text-black-50" id="u-text-input">
+                        <!---Wenn du ein paar Sätze geschrieben hast, kannst den <i>Analysieren</i>-Button nutzen, um ein Feedback auf die Argumentationsstruktur deines Textes zu bekommen.<br/>
+                        Klicken Sie auf <b class="claimcolor">Claims</b> sie in der detaillierten Ansicht anzuzeigen.--->
+                        When you've written a few sentences, you can use the <i>Analyze</i> button to get feedback
+                        on the argumentation structure of your text.<br/> Click <b class='claimcolor'>Claims</b> or
+                        <b class='majorClaimcolor'>Major Claims</b> to view them in detailed view.
+                    </div>
+                </div>
+                <div id='text-input-dashboard-discourse' class="text-center m-3" style="display:none">
+                    <h1 id="text-input">Text Input</h1> <!---Texteingabe--->
+                    <div class="text-black-50" id="u-text-input">
+                        When you've written a few sentences, you can use the <i>Analyze Discourse</i> button to get an
+                        overview of the rhetorical structure of your text.<br/>
+                        You can right click a group in the graph to highlight the relation in the editor.
+                    </div>
+                </div>
+
+                <div id="editor" class="p-2" contenteditable="true" spellcheck="true" onclick="onEditorClick()"
+                     onkeyup="updateWordCount()">
+                    {% block editor_content %}{% endblock %}
+                </div>
+
+                <div class="container-fluid text-center text-black-50 m-3">
+                    <!-- dropdown row -->
+                    <div id='samples-dropdown-row' class="row mt-3 align-items-center justify-content-center">
+                        <!-- Analyze Argumentation Button -->
+                        <div class="col-md-3"></div>
+
+                        <!-- Dropdown -->
+                        <div class="col-md-4">
+                            <div class="d-flex justify-content-center">
+                                {% block samples %}{% endblock %}
+                            </div>
+                        </div>
+
+                        <!-- Analyze Discourse Button -->
+                        <div class="col-md-3"></div>
+                    </div>
+
+                    <!-- buttons row -->
+                    <div id="argumentation-buttons-row" class="row mt-3 align-items-center justify-content-center">
+                        <!-- Analyze Argumentation Button -->
+                        <div class="col-md-3">
+                            <div class="d-flex flex-column align-items-center">
+                                <button id="editorsubmit" type="button" class="btn btn-success mb-2"
+                                        onclick="analyze()" style="width: 130px; height: 70px;">
+                                    <span id="editorspinner" class="spinner-border spinner-border-sm"
+                                          style="display: none;" role="status" aria-hidden="true"></span>
+                                    <span id="analyze-button">Analyze Argumentation</span>
+                                </button>
+                                <a href="#editor-explanation-modal" data-toggle="modal"
+                                   data-target="#editor-explanation-modal" class="text-success"
+                                   id="explain-analyze">Explanation</a>
+                            </div>
+                        </div>
+
+                        <!-- Dropdown -->
+                        <div class="col-md-4">
+                        </div>
+
+                        <!-- Analyze Discourse Button -->
+                        <div class="col-md-3">
+                            <div class="d-flex flex-column align-items-center">
+                                <button id="editorsubmit-discourse" type="button" class="btn btn-success mb-2"
+                                        onclick="discourse()" style="width: 130px; height: 70px;">
+                                    <span id="editorspinner-discourse" class="spinner-border spinner-border-sm"
+                                          style="display: none;" role="status" aria-hidden="true"></span>
+                                    <span id="discourse-button">Analyze Discourse</span>
+                                </button>
+                                <a href="#discourse-explanation-modal" data-toggle="modal"
+                                   data-target="#discourse-explanation-modal" class="text-success"
+                                   id="explain-analyze">Explanation</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Optional: Word Count Row -->
+                    <div class="row mt-2">
+                        <div class="col text-center">
+                            <span id="words-text"># Words: </span> <span id="wordcount">0</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div class="col-xl-8">
+            <div class="rounded border">
+                <div class="tabs">
+                    <button class="tab-button" id="button_tab_argumentation_dashboard"
+                            onclick="openTab(event, 'tab_argumentation_dashboard')">Argumentation Dashboard
+                    </button>
+                    <button class="tab-button" id="button_tab_discourse" onclick="openTab(event, 'tab_discourse')">
+                        Discourse Structure
+                    </button>
+                    <button class="tab-button" id="button_tab_suggestions"
+                            onclick="openTab(event, 'tab_suggestions')">Improvement Suggestions
+                    </button>
+                </div>
+                <div id="tab_init" class="tab-content">
+                    <i class="bi bi-arrow-left text-success"> {% block instructions_tabs_init %} {% endblock %} </i>
+                </div>
+                <div id="tab_argumentation_dashboard" class="tab-content">
+                    <div class="container-fluid text-center mt-3">
+                        <h1 class="m-0" id="arg-dashboard">Your Personal Argumentation Dashboard</h1>
+                        <!---Ihr persönliches Argumentations-Dashboard--->
+                        <span class="text-center text-black-50" id="u-arg-dashboard">
+                                        <!---Unser Algorithmus hat folgendes Feedback gefunden (um zu erfahren wie, klicken Sie <a href="#algorithm-detail-modal" data-toggle="modal" data-target="#algorithm-detail-modal">hier</a>)--->
+                                        Our algorithm found the following feedback (to learn how, click <a
+                                href="#algorithm-detail-modal" data-toggle="modal"
+                                data-target="#algorithm-detail-modal" class="text-success">here</a> )
+                                    </span>
+                        <div class="row p-3">
+                            <!-- LEFT: Argumentation Overview -->
+                            <div class="col-md-4 text-center">
+                                <em id="argumentation-overview">Overview of your argumentation structure:</em>
+                                <div class="text-black-50" id="u-argumentation-overview">
+                                    Click on <b class="claimcolor">Claims</b> or <b class='majorClaimcolor'>Major
+                                    Claims</b> to see a detailed overview.
+                                </div>
+                                <div id="structuregraph" class="container-fluid border"></div>
+                            </div>
+
+                            <!-- RIGHT: TABBED CONTENT -->
+                            <div class="col-md-8 text-center">
+                                <!-- Tabs Nav -->
+                                <ul class="nav nav-tabs" id="feedbackTabs" role="tablist">
+                                    <li class="nav-item">
+                                        <a class="nav-link active" id="feedback-tab" data-toggle="tab"
+                                           href="#tab-feedback" role="tab" aria-controls="tab-feedback"
+                                           aria-selected="true">
+                                            Structural Feedback
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link" id="detail-tab" data-toggle="tab" href="#tab-detail"
+                                           role="tab" aria-controls="tab-detail" aria-selected="false">
+                                            Detailed Structural Analysis
+                                        </a>
+                                    </li>
+                                </ul>
+
+                                <!-- Tabs Content -->
+                                <div class="tab-content border p-3" id="feedbackTabsContent">
+                                    <!-- Tab 1: Sunburst + Structure Score -->
+                                    <div class="tab-pane fade show active" id="tab-feedback" role="tabpanel"
+                                         aria-labelledby="feedback-tab">
+                                        <div id="sunburst"></div>
+                                        <div id="argumentation-boxplot"></div>
+                                        <div id="americano-feedback-placeholder" style="margin-top: 25px; margin-bottom: 25px;">
+                                            <em id="americano-feedback">Coherence and Persuasion scores of your text are still in the process of being calculated.</em>
+                                        </div>
+                                        <em id="argumentation-feedback" style="display: none;">Feedback on your argumentation structure:</em>
+                                        <div id="grade-feedback" style="margin-top: 25px; margin-bottom: 25px;display: none;"></div>
+                                    </div>
+
+                                    <!-- Tab 2: Detailed Feedback -->
+                                    <div class="tab-pane fade" id="tab-detail" role="tabpanel"
+                                         aria-labelledby="detail-tab">
+                                        <em id="detailed-feedback">
+                                            Detailed feedback on the structure of your claims.
+                                            (<a href="#claim-premise-modal" data-toggle="modal"
+                                                data-target="#claim-premise-modal" class="text-success">
+                                            What are claims and premises?
+                                        </a>)
+                                        </em>
+                                        <div id="detailgraph" class="container-fluid border mt-3"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab_discourse" class="tab-content flex-column h-100">
+                    <div class="container-fluid d-flex flex-column h-100">
+                        <div class="text-center mt-3">
+                            <h1 class="m-0" id="text-discourse-header">Discourse Structure</h1>
+                            <span class="text-center text-black-50">
+                To see how Discourse Structure can help you improve your text, click
+                <a href="#discourse-feedback-explanation-modal" data-toggle="modal"
+                   data-target="#discourse-feedback-explanation-modal" class="text-success">here</a>.
+            </span>
+                        </div>
+
+                        <!-- Heading Row -->
+                        <div class="row mt-2">
+                            <div class="col-md-7 text-center">
+                                <em id="text-discourse-structure-header" class="mt-2">Discourse Structure Feedback</em>
+                                <div class="text-black-50" id="u-text-discourse-header">
+                                    Our algorithm found the following discourse labels for your text. To see what
+                                    each label represents, please look into the label explanations.
+                                </div>
+                            </div>
+                            <div class="col-md-5 text-center">
+                                <em id="text-discourse-labels-header" class="mt-2">Discourse Labels Explanations</em>
+                                <div class="text-black-50" id="a-label-explanations">
+                                    Below you can find the explanations for the discourse labels produced.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Scrollable Row -->
+                        <div class="row flex-grow-1 overflow-hidden">
+                            <div class="col-md-7 d-flex flex-column">
+                                <div id="cy-toolbar">
+                                    <div class="toggle-wrapper">
+                                        <span class="toggle-description">Expert View</span>
+                                        <input type="checkbox" id="expert-toggle"/>
+                                        <label for="expert-toggle" class="toggle">
+                                        <span class="toggle-track">
+                                            <span class="toggle-label toggle-label-on">On</span>
+                                            <span class="toggle-label toggle-label-off">Off</span>
+                                            <span class="toggle-handle"></span>
+                                        </span>
+                                        </label>
+                                    </div>
+                                    <button id="cy-reset-view-btn" class="btn btn-success">Reset Zoom</button>
+                                </div>
+                                <div id="discourse-feedback"
+                                     class="container-fluid text-left rounded border flex-grow-1 overflow-auto mt-3">
+                                    <!-- Dynamic feedback gets injected here -->
+                                </div>
+                            </div>
+                            <div class="col-md-5 d-flex flex-column">
+                                <div id="label-explanations"
+                                     class="container-fluid text-left text-black-50 rounded border flex-grow-1 overflow-auto mt-3">
+                                    <div id="explanations-simple">
+                                        <b class="elaborationColor">Elaborative:</b>
+                                        Text that adds additional information, details or exmaples.<br><br>
+
+                                        <b class="preparationColor">Inferential:</b>
+                                        Text that shows a result, cause or logical connection.<br><br>
+
+                                        <b class="explanationColor">Contrastive:</b>
+                                        Text that shows a difference, opposition or contrast.<br><br>
+
+                                        <b class="temporalColor">Temporal:</b>
+                                        Text that shows the time order or sequence of events.<br><br>
+
+
+                                        The <b>N</b> label is called the <b>Nuceleus</b>, the <b>S</b> is the <b>Satellite</b>.<br>
+                                        The Satellite supports the Nucleus. The Nucelus is the central part of the
+                                        discourse unit.<br><br>
+
+                                        <b>Additional resources for Discourse:</b>
+                                        For additional information about the Pragmatic Markers used in the graph, please
+                                        refer to <i>Fraser, Bruce. "Pragmatic markers." Pragmatics 6 (1996):
+                                        167-190.</i>.
+                                    </div>
+                                    <div id="explanations-expert" style="display: none;">
+                                        <b class="elaborationColor">Elaboration:</b>
+                                        Text that provides basic or additional information.<br><br>
+
+                                        <b class="backgroundColor">Background:</b>
+                                        Text whose understanding is being facilitated or is used for facilitating
+                                        understanding.<br><br>
+
+                                        <b class="preparationColor">Preparation:</b>
+                                        Text that prepares the reader to expect and interpret the text that will be
+                                        presented after the current.<br><br>
+
+                                        <b class="contrastColor">Contrast:</b>
+                                        Text that provides alternative(s) to what has been already stated.<br><br>
+
+                                        <b class="attributionColor">Attribution:</b>
+                                        Text that develops causal explanation for behaviours, events, etc. Can be
+                                        offered in
+                                        terms of situational factors, personal qualities or more.<br><br>
+
+                                        <b class="enablementColor">Enablement:</b>
+                                        Text providing information intended to aid the reader in performing an
+                                        action.<br><br>
+
+                                        <b class="explanationColor">Explanation:</b>
+                                        Text providing an explanation to adjacent text (sentences or paragraph).<br><br>
+
+                                        <b class="evaluationColor">Evaluation:</b>
+                                        Text that provides a comment or evaluation on a situation.<br><br>
+
+                                        <b class="temporalColor">Temporal/Cause:</b>
+                                        Text that contains tense – provides a temporal aspect to an explanation,
+                                        situation,
+                                        etc.<br><br>
+
+                                        <b class="defaultColor">Default:</b>
+                                        All labels highlighted by light gray color are under the default category. Those
+                                        may
+                                        include:
+                                        <ul>
+                                            <li>Discourse labels that are considered immaterial for argumentative
+                                                structure.
+                                            </li>
+                                            <li>Labels like "Joint" or "same-unit". Those do not represent discourse.
+                                                Instead, they indicate the structural features of the discourse parse.
+                                            </li>
+                                        </ul>
+                                        <br>
+
+                                        <b>Additional resources for Discourse:</b>
+                                        For additional information on the discourse parse labels and structure please
+                                        visit
+                                        <a href="https://www.sfu.ca/rst/01intro/intro.html" target="_blank">this
+                                            resource</a>.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab_suggestions" class="tab-content">
+                    <div class="text-center m-3" id="llm-header">
+                        <h1 class="m-0">Argumentation improvement suggestions</h1>
+                        <span class="text-center text-black-50" id="llm-text">
+                                        A Large Language Models can provide you with suggestions on how your argumentative quality could be further improved.
+                                        To receive such feedback, click the button below:
+                                    </span>
+                        <div class="row">
+                            <div class="col-md-12 text-center">
+                                <div class="row justify-content-center">
+                                    <button id="llama-submit" type="button" class="btn btn-success"
+                                            onclick="llama3_feedback()" style="margin-top: 20px;">
+                                            <span id="llama-spinner" class="spinner-border spinner-border-sm"
+                                                  style="display: none;" role="status" aria-hidden="true"></span>
+                                        <span id="llama-button">Request Feedback <!---Analyzieren---></span>
+                                    </button>
+                                </div>
+
+                                <div class="container-fluid text-center" id="llama-response"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

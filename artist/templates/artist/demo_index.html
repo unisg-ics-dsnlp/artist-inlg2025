@@ -1,0 +1,42 @@
+{% extends "artist/index.html" %}
+
+{% block editor_content %}{% endblock %}
+
+{% block samples %}
+    <span>
+    Samples:
+  </span>
+    <select name="Text" id="Text-selection">
+        <option value="Text1">Example 1</option>
+        <option value="Text2">Example 2</option>
+        <option value="Text3">Example 3</option>
+    </select>
+
+{% endblock %}
+
+{% block instructions_tabs_init %}
+    Select a sample on the left side and then start an analyzis by clicking on one of the Analyze buttons bellow.
+{% endblock %}
+
+{% block script %}
+    <script type="text/javascript">
+        // do document ready block
+        document.addEventListener('DOMContentLoaded', function () {
+            document.getElementById('editor').innerHTML = DE_EN_texts('English', 0);
+            updateWordCount(); // force update of word count when changing dropdown
+        });
+
+        const text_selection = document.getElementById('Text-selection');
+
+        text_selection.addEventListener('change', (e) => {
+            str = e.target.value
+            index = parseInt(str.slice(-1)) - 1
+            document.getElementById('editor').innerHTML = DE_EN_texts(language, index);
+            updateWordCount(); // force update of word count when changing dropdown
+        });
+
+        function DE_EN_texts(lan, index) {
+            return sample_text_dict['English'][index]
+        }
+    </script>
+{% endblock %}
