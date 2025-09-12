@@ -1,7 +1,6 @@
 aiohttp==3.12.14
 anthropic==0.58.2
 cdifflib==1.2.9
-Django==5.2.4
 feng_hirst_rst_parser==0.1.4
 langchain_openai==0.3.28
 networkx==3.4.2
